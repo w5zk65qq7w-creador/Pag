@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LA FERIA</title>
+    <style>
+        :root {
+            --rojo-feria: #e63946;
+            --crema: #f1faee;
+            --azul: #457b9d;
+            --dorado: #ffb703;
+            --oscuro: #1d3557;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial Black', sans-serif;
+            background: var(--rojo-feria);
+            background-image: repeating-linear-gradient(90deg, var(--rojo-feria) 0, var(--rojo-feria) 50px, #c01a27 50px, #c01a27 100px);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #canvas-feria {
+            width: 95vw;
+            height: 92vh;
+            background: var(--crema);
+            border: 6px solid var(--dorado);
+            border-radius: 15px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.4);
+        }
+
+        .screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            height: 100%;
+            width: 100%;
+            text-align: center;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 { color: var(--rojo-feria); font-size: 2rem; margin: 5px; text-shadow: 2px 2px white; }
+        .inst { background: var(--oscuro); color: white; padding: 8px; border-radius: 8px; font-size: 0.8rem; width: 90%; }
+
+        /* Botón Estilo Ticket */
+        .btn-ticket {
+            background: var(--dorado);
+            color: var(--oscuro);
+            border: 3px dashed var(--oscuro);
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 4px 4px 0 var(--oscuro);
+        }
+
+        /* 1. GLOBOS */
+        #game-area-1 { width: 100%; height: 60%; position: relative; background: #a8dadc; border-radius: 10px; overflow: hidden; }
+        .bal { width: 45px; height: 55px; background: var(--rojo-feria); border-radius: 50%; position: absolute; transition: 0.5s; display: flex; align-items: center; justify-content: center; }
+
+        /* 2. MARTILLO */
+        .tower { width: 30px; height: 70%; background: #ccc; border: 3px solid var(--oscuro); position: relative; }
+        .fill { width: 100%; background: var(--rojo-feria); position: absolute; bottom: 0; transition: 0.1s; }
+
+        /* 3. TIRO AL BLANCO */
+        #target-container { width: 100%; height: 50%; position: relative; }
+        #target { width: 80px; height: 80px; background: repeating-radial-gradient(red, red 10px, white 10px, white 20px); border-radius: 50%; position: absolute; left: 0; top: 40%; transition: 0.4s linear; }
+
+        /* 4. LABERINTO */
+        .wall { background: var(--oscuro); position: absolute; }
+        
+        /* 5. PESCA DE PATITOS */
+        .duck { font-size: 2.5rem; position: absolute; transition: 1s; }
+
+        /* 6. ENCESTA EL ARO */
+        #bottle { font-size: 4rem; margin-bottom: 20px; }
+        #hoop { width: 100px; height: 30px; border: 8px solid var(--dorado); border-radius: 50%; transition: 0.3s; }
+
+        /* 7. REGALO */
+        .gift-box { font-size: 6rem; filter: drop-shadow(0 0 10px var(--dorado)); animation: shake 0.5s infinite; }
+        @keyframes shake { 0% {transform: rotate(0)} 50% {transform: rotate(5deg)} 100% {transform: rotate(0)} }
+
+        /* CARTA FINAL */
+        .letter-content { text-align: left; font-size: 1.1rem; color: var(--oscuro); line-height: 1.4; background: white; padding: 15px; border-radius: 10px; border: 2px solid var(--dorado); overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+<div id="canvas-feria">
+    
+    <div id="s0" class="screen">
+        <h1>🎟️ LA FERIA</h1>
+        <div style="font-size: 5rem;">🎡</div>
+        <p>Gana los 7 puestos de la feria para ver tu gran sorpresa.</p>
+        <button class="btn-ticket" onclick="next(1)">ENTRAR</button>
+    </div>
+
+    <div id="s1" class="screen hidden">
+        <div class="inst">1/7: EXPLOTA 10 GLOBOS</div>
+        <div id="game-area-1"></div>
+        <b id="c1">0/10</b>
+    </div>
+
+    <div id="s2" class="screen hidden">
+        <div class="inst">2/7: ¡FUERZA! TOCA RÁPIDO HASTA ARRIBA</div>
+        <div class="tower"><div id="f2" class="fill" style="height:0%"></div></div>
+        <button class="btn-ticket" onpointerdown="hit()">PEGAR 🔨</button>
+    </div>
+
+    <div id="s3" class="screen hidden">
+        <div class="inst">3/7: TOCA EL BLANCO 3 VECES</div>
+        <div id="target-container"><div id="target" onclick="shoot()"></div></div>
+        <b id="c3">Aciertos: 0/3</b>
+    </div>
+
+    <div id="s4" class="screen hidden">
+        <div class="inst">4/7: LLEGA AL FINAL SIN TOCAR LO NEGRO</div>
+        <div id="maze" style="width:100%; height:300px; background:white; position:relative;" onpointermove="mazeMove(event)">
+            <div id="player" style="width:20px; height:20px; background:var(--dorado); position:absolute; border-radius:50%;"></div>
+            <div class="wall" style="top:70px; left:0; width:70%; height:25px;"></div>
+            <div class="wall" style="top:160px; right:0; width:70%; height:25px;"></div>
+            <div id="meta" style="bottom:10px; right:10px; position:absolute; color:gold;">🏆</div>
+        </div>
+    </div>
+
+    <div id="s5" class="screen hidden">
+        <div class="inst">5/7: ENCUENTRA EL PATITO CON LA ESTRELLA</div>
+        <div id="pond" style="width:100%; height:300px; background:#a8dadc; position:relative; overflow:hidden;"></div>
+    </div>
+
+    <div id="s6" class="screen hidden">
+        <div class="inst">6/7: LANZA EL ARO A LA BOTELLA</div>
+        <div id="bottle">🍾</div>
+        <div id="hoop-area" style="height:150px; display:flex; align-items:flex-end;">
+            <div id="hoop" onclick="throwHoop()"></div>
+        </div>
+        <p>Toca el aro para lanzar</p>
+    </div>
+
+    <div id="s7" class="screen hidden">
+        <div class="inst">7/7: ¡EL PREMIO FINAL ES TUYO!</div>
+        <div class="gift-box" onclick="next('victory')">🎁</div>
+        <p>Toca para abrir</p>
+    </div>
+
+    <div id="s-victory" class="screen hidden">
+        <h1 style="color:var(--dorado)">🥇 ¡GANADORA DE LA FERIA! 🥇</h1>
+        <button class="btn-ticket" onclick="next('letter')">VER MI CARTA</button>
+    </div>
+
+    <div id="s-letter" class="screen hidden">
+        <div class="letter-content">
+            <p><strong>Mi vida,</strong></p>
+            <p>Hoy quiero decirte que te amo demasiado eres súper linda divina y siempre ante mis ojos seas toda una diosa y sé que no estamos este 14 de febrero juntas pero de todas formas quisiera preguntar por qué me parece importante y lindo hacerlo entonces...</p>
+            <h2 style="color:var(--rojo-feria); text-align:center;">Julieta Valencia, ¿quieres ser mi San Valentín?</h2>
+            <p style="text-align:center; font-weight:bold; margin-top:20px;">Espero tu respuesta en el chat ti amooooooo</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function next(n) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        if(n === 'victory') document.getElementById('s-victory').classList.remove('hidden');
+        else if(n === 'letter') document.getElementById('s-letter').classList.remove('hidden');
+        else {
+            document.getElementById('s'+n).classList.remove('hidden');
+            init(n);
+        }
+    }
+
+    function init(n) {
+        if(n === 1) {
+            const area = document.getElementById('game-area-1');
+            let count = 0;
+            for(let i=0; i<10; i++) {
+                let b = document.createElement('div'); b.className = 'bal'; b.innerText = "🎈";
+                b.style.left = Math.random()*80+'%'; b.style.top = Math.random()*80+'%';
+                b.onclick = () => { b.remove(); count++; document.getElementById('c1').innerText = count+'/10'; if(count>=10) next(2); };
+                area.appendChild(b);
+                setInterval(() => { b.style.left = Math.random()*80+'%'; b.style.top = Math.random()*80+'%'; }, 700);
+            }
+        }
+        if(n === 3) {
+            let hitCount = 0;
+            const t = document.getElementById('target');
+            setInterval(() => { t.style.left = Math.random()*70+'%'; t.style.top = Math.random()*70+'%'; }, 600);
+            window.shoot = () => { hitCount++; document.getElementById('c3').innerText = "Aciertos: "+hitCount+"/3"; if(hitCount>=3) next(4); };
+        }
+        if(n === 5) {
+            const pond = document.getElementById('pond');
+            for(let i=0; i<6; i++) {
+                let d = document.createElement('div'); d.className = 'duck'; d.innerText = "🦆";
+                d.style.left = Math.random()*80+'%'; d.style.top = Math.random()*80+'%';
+                d.onclick = () => { if(i === 3) { d.innerText = "⭐"; setTimeout(() => next(6), 600); } else { d.style.opacity = 0.2; } };
+                pond.appendChild(d);
+                setInterval(() => { d.style.left = Math.random()*80+'%'; d.style.top = Math.random()*80+'%'; }, 1000);
+            }
+        }
+    }
+
+    // 2. Martillo
+    let h = 0;
+    function hit() { h += 8; document.getElementById('f2').style.height = h + '%'; if(h >= 100) next(3); }
+
+    // 4. Laberinto
+    function mazeMove(e) {
+        const rect = document.getElementById('maze').getBoundingClientRect();
+        const p = document.getElementById('player');
+        let x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        let y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+        p.style.left = (x - 10) + 'px'; p.style.top = (y - 10) + 'px';
+        let target = document.elementFromPoint(e.touches ? e.touches[0].clientX : e.clientX, e.touches ? e.touches[0].clientY : e.clientY);
+        if(target && target.className === 'wall') { p.style.top = 0; p.style.left = 0; }
+        if(target && target.id === 'meta') next(5);
+    }
+
+    // 6. Aro
+    function throwHoop() {
+        const hoop = document.getElementById('hoop');
+        hoop.style.transform = "translateY(-200px) scale(0.5)";
+        setTimeout(() => { next(7); }, 600);
+    }
+</script>
+</body>
+</html>
